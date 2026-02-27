@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduCourse Manager</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Poppins, sans-serif;
+}
+
+/* LANDING SPLIT */
+.landing{
+    display:flex;
+    height:100vh;
+}
+.left{
+    flex:1;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+    color:white;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    padding:50px;
+}
+.left h1{
+    font-size:40px;
+}
+.left p{
+    max-width:400px;
+    opacity:0.9;
+}
+.right{
+    flex:1;
+    background:#f4f6fb;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+.right button{
+    padding:15px 30px;
+    margin:10px;
+    border:none;
+    border-radius:30px;
+    font-size:16px;
+    cursor:pointer;
+}
+.btn-primary{
+    background:#667eea;
+    color:white;
+}
+.btn-outline{
+    background:white;
+    border:2px solid #667eea;
+    color:#667eea;
+}
+
+/* FORM */
+.auth{
+    display:none;
+    padding:20px;
+}
+.card{
+    max-width:400px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+    box-shadow:0 5px 20px rgba(0,0,0,0.1);
+}
+input,button{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border-radius:8px;
+    border:1px solid #ddd;
+}
+button{
+    background:#667eea;
+    color:white;
+    border:none;
+    cursor:pointer;
+}
+.link{
+    color:#667eea;
+    cursor:pointer;
+}
+
+/* DASHBOARD */
+nav{
+    display:none;
+    background:#667eea;
+    color:white;
+    padding:15px;
+    justify-content:space-between;
+}
+.section{
+    padding:20px;
+}
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div class="landing" id="landing">
+<div class="left">
+<h1>EduCourse Manager</h1>
+<p>Kelola data kursus, harga, dan level pembelajaran dengan sistem digital modern.</p>
+</div>
+<div class="right">
+<div>
+<button class="btn-primary" onclick="showLogin()">Masuk</button>
+<button class="btn-outline" onclick="showRegister()">Daftar</button>
+</div>
+</div>
+</div>
+
+<!-- AUTH -->
+<div class="auth" id="authContainer">
+<div class="card" id="loginPage">
+<h3>Login</h3>
+<input type="email" id="loginEmail" placeholder="Email">
+<input type="password" id="loginPass" placeholder="Password">
+<button onclick="login()">Login</button>
+<p>Belum punya akun? <span class="link" onclick="showRegister()">Daftar</span></p>
+</div>
+
+<div class="card hidden" id="registerPage">
+<h3>Daftar</h3>
+<input type="text" id="regNama" placeholder="Nama">
+<input type="email" id="regEmail" placeholder="Email">
+<input type="password" id="regPass" placeholder="Password">
+<button onclick="register()">Daftar</button>
+<p><span class="link" onclick="showLogin()">Kembali</span></p>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<nav id="navbar">
+<span>Dashboard EduCourse</span>
+<button onclick="logout()">Logout</button>
+</nav>
+
+<div id="dashboard" class="hidden">
+<div class="section">
+<h2 id="welcome"></h2>
+<h3>Tambah Kursus</h3>
+<input type="text" id="namaKursus" placeholder="Nama Kursus">
+<input type="number" id="hargaKursus" placeholder="Harga">
+<input type="text" id="levelKursus" placeholder="Level (Basic/Intermediate/Advanced)">
+<button onclick="tambahKursus()">Tambah</button>
+</div>
+
+<div class="section">
+<h3>Data Kursus</h3>
+<div id="tabelKursus"></div>
+</div>
+</div>
+
+<script>
+let currentUser=null;
+
+/* AKUN DEFAULT */
+if(!localStorage.getItem("admin@edu.com")){
+    localStorage.setItem("admin@edu.com",JSON.stringify({
+        nama:"Admin EduCourse",
+        email:"admin@edu.com",
+        pass:"edu123"
+    }));
+}
+
+function showLogin(){
+    landing.style.display="none";
+    authContainer.style.display="block";
+    loginPage.classList.remove("hidden");
+    registerPage.classList.add("hidden");
+}
+
+function showRegister(){
+    landing.style.display="none";
+    authContainer.style.display="block";
+    loginPage.classList.add("hidden");
+    registerPage.classList.remove("hidden");
+}
+
+function login(){
+    let data=localStorage.getItem(loginEmail.value.trim());
+    if(!data){alert("Akun tidak ditemukan");return;}
+    let user=JSON.parse(data);
+    if(user.pass===loginPass.value){
+        currentUser=user;
+        authContainer.style.display="none";
+        navbar.style.display="flex";
+        dashboard.classList.remove("hidden");
+        welcome.innerText="Halo, "+user.nama;
+        tampilKursus();
+    }else{
+        alert("Password salah!");
+    }
+}
+
+function register(){
+    let user={
+        nama:regNama.value,
+        email:regEmail.value,
+        pass:regPass.value
+    };
+    localStorage.setItem(user.email,JSON.stringify(user));
+    alert("Berhasil daftar!");
+    showLogin();
+}
+
+function logout(){
+    currentUser=null;
+    navbar.style.display="none";
+    dashboard.classList.add("hidden");
+    landing.style.display="flex";
+}
+
+function tambahKursus(){
+    let kursus=JSON.parse(localStorage.getItem("kursus"))||[];
+    kursus.push({
+        nama:namaKursus.value,
+        harga:hargaKursus.value,
+        level:levelKursus.value
+    });
+    localStorage.setItem("kursus",JSON.stringify(kursus));
+    tampilKursus();
+}
+
+function tampilKursus(){
+    let kursus=JSON.parse(localStorage.getItem("kursus"))||[];
+    let html="<table><tr><th>Nama</th><th>Harga</th><th>Level</th><th>Aksi</th></tr>";
+    kursus.forEach((k,i)=>{
+        html+="<tr>"+
+        "<td>"+k.nama+"</td>"+
+        "<td>"+k.harga+"</td>"+
+        "<td>"+k.level+"</td>"+
+        "<td><button onclick='hapusKursus("+i+")'>Hapus</button></td>"+
+        "</tr>";
+    });
+    html+="</table>";
+    tabelKursus.innerHTML=html;
+}
+
+function hapusKursus(i){
+    let kursus=JSON.parse(localStorage.getItem("kursus"))||[];
+    kursus.splice(i,1);
+    localStorage.setItem("kursus",JSON.stringify(kursus));
+    tampilKursus();
+}
+</script>
+
+</body>
+</html>
